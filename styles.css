@@ -612,6 +612,88 @@ body {
 }
 .linkish:hover { color: var(--coral); }
 
+/* ---- Solfège : portée, énoncés en mots, onglets ------------------------- */
+.visuel {
+  background: #FBFAFF;
+  border: 3px solid #E6E1FA;
+  border-radius: var(--radius-sm);
+  padding: 10px 6px 4px;
+  margin-bottom: 14px;
+}
+.portee {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  margin: 0 auto;
+}
+.portee__nom {
+  font-family: "Nunito", "Trebuchet MS", sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  fill: var(--muted);
+}
+.question--texte {
+  font-size: clamp(1.3rem, 5.5vw, 2rem);
+  line-height: 1.25;
+  margin: 6px 0 20px;
+}
+.question--texte b { color: var(--grape); }
+.question__hint {
+  display: block;
+  font-family: var(--body);
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--muted);
+  margin-top: 8px;
+}
+.question .suite {
+  display: inline-block;
+  margin-top: 10px;
+  letter-spacing: 0.04em;
+  color: var(--mint);
+}
+.choices--mots {
+  grid-template-columns: 1fr;
+}
+.choices--mots .choice {
+  font-family: var(--body);
+  font-weight: 800;
+  font-size: clamp(1.05rem, 4.2vw, 1.3rem);
+  padding: 16px 12px;
+}
+.chips--col { grid-template-columns: 1fr; }
+.chip--large {
+  width: 100%;
+  min-width: 0;
+  font-size: clamp(1.05rem, 4.4vw, 1.3rem);
+  padding: 14px 16px;
+}
+.tabs {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.tab {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1rem;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 3px solid var(--text);
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+}
+.tab[aria-pressed="true"] {
+  background: var(--grape);
+  color: #fff;
+  box-shadow: 0 6px 0 #5a3fd6;
+}
+
 /* ---- Accessibilité : mouvement réduit ---------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -630,6 +712,7 @@ body {
 /* ---- Petits écrans ------------------------------------------------------ */
 @media (max-width: 420px) {
   .choices { grid-template-columns: 1fr 1fr; }
+  .choices--mots { grid-template-columns: 1fr; }
   .quiz-stats { font-size: 0.85rem; }
 }
 @media (max-width: 480px) {

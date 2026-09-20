@@ -20,6 +20,7 @@
     correct: 0,         // bonnes réponses
     streak: 0,          // série en cours
     bestStreak: 0,      // meilleure série de la manche
+    familles: [],       // familles d'exercices choisies (thème « genere »)
     locked: false,      // empêche de cliquer deux fois
     mode: "normal",     // "normal" ou "faibles" (entraînement ciblé)
   };
@@ -138,6 +139,9 @@
     if (theme.type === "multiplication") {
       return buildMultiplication(state.tables.length ? state.tables : theme.tables);
     }
+    if (theme.type === "genere") {
+      return theme.generer(QUESTIONS_PER_ROUND, state.familles);
+    }
     if (theme.type === "quiz") {
       return shuffle(theme.questions)
         .slice(0, QUESTIONS_PER_ROUND)
@@ -230,7 +234,7 @@
         <span class="theme-card__soon">À venir 🔜</span>
       </div>`;
 
-    const hist = getHistory("tables");
+    const hist = THEMES.reduce((all, t) => all.concat(getHistory(t.id)), []);
     const totalStars = hist.reduce((s, h) => s + (h.stars || 0), 0);
     const heroStat = hist.length
       ? `<p class="hero__stat">⭐ ${totalStars} étoiles · ${hist.length} partie${hist.length > 1 ? "s" : ""} jouée${hist.length > 1 ? "s" : ""}</p>`
@@ -251,7 +255,8 @@
       </div>
     `);
 
-    $("#progressBtn").addEventListener("click", () => { sndTap(); showProgress(); });
+    const dernier = loadSetting("dernierTheme", "tables");
+    $("#progressBtn").addEventListener("click", () => { sndTap(); showProgress(dernier); });
     app.querySelectorAll("[data-theme]").forEach((btn) => {
       btn.addEventListener("click", () => {
         sndTap();
@@ -298,17 +303,46 @@
     return arr.reduce((s, h) => s + (h.score / h.total) * 100, 0) / arr.length;
   }
 
-  function showProgress() {
-    const themeId = "tables";
+  // Les familles d'exercices les moins réussies (thème « genere »).
+  function weakestFamilles(theme, facts) {
+    return theme.familles
+      .map((f) => {
+        const st = facts[f.id] || { seen: 0, ok: 0 };
+        return { id: f.id, titre: f.titre, emoji: f.emoji, seen: st.seen, ok: st.ok, taux: st.seen ? st.ok / st.seen : 0 };
+      })
+      .filter((f) => f.seen >= 2 && f.taux < 0.8)
+      .sort((a, b) => a.taux - b.taux);
+  }
+
+  // Petits onglets pour passer d'un thème à l'autre dans « Mes progrès ».
+  function progressTabs(themeId) {
+    if (THEMES.length < 2) return "";
+    const tabs = THEMES.map((t) => `
+      <button class="tab" type="button" data-tab="${t.id}" aria-pressed="${String(t.id === themeId)}">
+        ${t.emoji} ${t.court || t.titre}
+      </button>`).join("");
+    return `<div class="tabs">${tabs}</div>`;
+  }
+
+  function bindProgressTabs() {
+    app.querySelectorAll("[data-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => { sndTap(); showProgress(btn.dataset.tab); });
+    });
+  }
+
+  function showProgress(themeIdArg) {
+    const themeId = themeIdArg || "tables";
+    const theme = THEMES.find((t) => t.id === themeId) || THEMES[0];
     const hist = getHistory(themeId);
     const facts = getFacts(themeId);
 
     if (hist.length === 0) {
       render(`
         <div class="panel center">
+          ${progressTabs(themeId)}
           <div class="mascot" aria-hidden="true">${FOX}</div>
-          <h2 class="panel__title">Mes progrès 📈</h2>
-          <p class="panel__hint">Joue une première partie et tout apparaîtra ici&nbsp;: tes étoiles, tes scores et les tables que tu maîtrises&nbsp;!</p>
+          <h2 class="panel__title">Mes progrès · ${theme.court || theme.titre} 📈</h2>
+          <p class="panel__hint">Joue une première partie et tout apparaîtra ici&nbsp;: tes étoiles, tes scores et ce que tu maîtrises déjà&nbsp;!</p>
           <div class="stack">
             <button class="btn btn--block" id="playNow" type="button">Jouer maintenant 🚀</button>
             <button class="btn btn--ghost" id="backHome" type="button">← Les jeux</button>
@@ -317,6 +351,7 @@
       `);
       $("#playNow").addEventListener("click", () => { sndTap(); openTheme(themeId); });
       $("#backHome").addEventListener("click", () => { sndTap(); showHome(); });
+      bindProgressTabs();
       return;
     }
 
@@ -343,14 +378,20 @@
       return `<div class="spark" style="height:${Math.max(8, p)}%" title="${h.score}/${h.total}"></div>`;
     }).join("");
 
-    // --- Maîtrise par table ---
-    const rows = TABLES.map((t) => {
-      const s = tableStats(facts, t);
+    // --- Maîtrise : par table (calcul) ou par exercice (solfège) ---
+    const lignes = theme.type === "multiplication"
+      ? TABLES.map((t) => ({ nom: `Table de ${t}`, ...tableStats(facts, t) }))
+      : (theme.familles || []).map((f) => {
+          const st = facts[f.id] || { seen: 0, ok: 0 };
+          return { nom: `${f.emoji} ${f.titre}`, seen: st.seen, ok: st.ok, taux: st.seen ? st.ok / st.seen : 0 };
+        });
+
+    const rows = lignes.map((s) => {
       const lvl = masteryLevel(s.seen, s.ok);
       const pct = Math.round(s.taux * 100);
       return `
         <div class="mastery-row">
-          <span class="mastery-row__name">Table de ${t}</span>
+          <span class="mastery-row__name">${s.nom}</span>
           <div class="mastery-bar"><div class="mastery-bar__fill" style="width:${s.seen ? pct : 0}%;background:${lvl.color}"></div></div>
           <span class="mastery-row__val">${s.seen ? pct + "%" : "—"}</span>
           <span class="mastery-row__tag" style="--tag:${lvl.color}">${lvl.emoji} ${lvl.label}</span>
@@ -358,15 +399,18 @@
     }).join("");
 
     // --- Points à revoir ---
-    const weak = weakestFacts(facts, 6);
+    const weak = theme.type === "multiplication"
+      ? weakestFacts(facts, 6)
+      : weakestFamilles(theme, facts);
     const weakHtml = weak.length
-      ? weak.map((f) => `<span class="weak-chip">${f.key.replace("×", " × ")}<small>${f.ok}/${f.seen} réussis</small></span>`).join("")
+      ? weak.map((f) => `<span class="weak-chip">${theme.type === "multiplication" ? f.key.replace("×", " × ") : f.emoji + " " + f.titre}<small>${f.ok}/${f.seen} réussis</small></span>`).join("")
       : `<p class="panel__hint">Rien à signaler pour l'instant, tout roule&nbsp;! 🎉</p>`;
 
     render(`
       <div class="panel">
+        ${progressTabs(themeId)}
         <div class="center"><div class="mascot" aria-hidden="true">${FOX_HAPPY}</div></div>
-        <h2 class="panel__title">Mes progrès 📈</h2>
+        <h2 class="panel__title">Mes progrès · ${theme.court || theme.titre} 📈</h2>
         <p class="trend-pill" style="--tag:${trend.color}">${trend.emoji} ${trend.label}</p>
 
         <div class="summary-grid">
@@ -379,14 +423,14 @@
         <p class="section-label">Mes dernières parties</p>
         <div class="spark-row" aria-label="Scores des dernières parties">${bars}</div>
 
-        <p class="section-label">Mes tables — ce qui est acquis</p>
+        <p class="section-label">${theme.type === "multiplication" ? "Mes tables — ce qui est acquis" : "Mes exercices : ce qui est acquis"}</p>
         <div class="mastery">${rows}</div>
 
         <p class="section-label">À revoir en priorité</p>
         <div class="weak-list">${weakHtml}</div>
 
         <div class="stack">
-          ${weak.length ? `<button class="btn btn--block" id="trainWeak" type="button">M'entraîner sur ces calculs 🎯</button>` : ""}
+          ${weak.length ? `<button class="btn btn--block" id="trainWeak" type="button">M'entraîner sur ${theme.type === "multiplication" ? "ces calculs" : "ces exercices"} 🎯</button>` : ""}
           <button class="btn btn--grape btn--block" id="playNow" type="button">Nouvelle partie 🚀</button>
           <button class="btn btn--ghost" id="backHome" type="button">← Les jeux</button>
         </div>
@@ -397,11 +441,18 @@
     $("#playNow").addEventListener("click", () => { sndTap(); openTheme(themeId); });
     $("#backHome").addEventListener("click", () => { sndTap(); showHome(); });
     const trainBtn = $("#trainWeak");
-    if (trainBtn) trainBtn.addEventListener("click", () => { sndTap(); startWeakRound(weak); });
+    if (trainBtn) {
+      trainBtn.addEventListener("click", () => {
+        sndTap();
+        if (theme.type === "multiplication") startWeakRound(weak);
+        else startFamilleRound(themeId, weak.map((f) => f.id));
+      });
+    }
+    bindProgressTabs();
     $("#resetBtn").addEventListener("click", () => {
-      if (confirm("Effacer tout l'historique et les progrès d'Ella ? C'est définitif.")) {
+      if (confirm(`Effacer l'historique et les progrès de « ${theme.titre} » ? C'est définitif.`)) {
         clearProgress(themeId);
-        showProgress();
+        showProgress(themeId);
       }
     });
   }
@@ -412,6 +463,8 @@
     state.theme = theme;
     if (theme.type === "multiplication") {
       showTablePicker(theme);
+    } else if (theme.type === "genere" && theme.familles) {
+      showFamillePicker(theme);
     } else {
       startRound();
     }
@@ -482,9 +535,69 @@
     app.querySelector("[data-back]").addEventListener("click", () => { sndTap(); showHome(); });
   }
 
+  // ---- Choix des exercices (thème « genere », ex. le solfège) -------------
+  function showFamillePicker(theme) {
+    state.familles = [];
+    const chips = theme.familles.map((f) => `
+      <button class="chip chip--large" type="button" data-famille="${f.id}" aria-pressed="false">
+        ${f.emoji} ${f.titre}<small>${f.aide}</small>
+      </button>`).join("");
+
+    render(`
+      <div class="panel">
+        <div class="center"><div class="mascot" aria-hidden="true">${FOX}</div></div>
+        <h2 class="panel__title">On révise quoi&nbsp;?</h2>
+        <p class="panel__hint">Touche un ou plusieurs exercices, ou prends tout&nbsp;!</p>
+        <div class="chips chips--col">
+          <button class="chip chip--all chip--large" type="button" data-all aria-pressed="false">
+            🎲 Tout mélanger<small>un peu de chaque</small>
+          </button>
+          ${chips}
+        </div>
+        <div class="stack">
+          <button id="goBtn" class="btn btn--block" type="button" disabled>C'est parti&nbsp;! 🚀</button>
+          <button class="btn btn--ghost" type="button" data-back>← Retour</button>
+        </div>
+      </div>
+    `);
+
+    const goBtn = $("#goBtn");
+    const allBtn = app.querySelector("[data-all]");
+    const famBtns = [...app.querySelectorAll("[data-famille]")];
+
+    function refresh() {
+      goBtn.disabled = state.familles.length === 0;
+      allBtn.setAttribute("aria-pressed", String(state.familles.length === theme.familles.length));
+    }
+
+    famBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.famille;
+        const on = btn.getAttribute("aria-pressed") === "true";
+        btn.setAttribute("aria-pressed", String(!on));
+        if (on) state.familles = state.familles.filter((x) => x !== id);
+        else state.familles.push(id);
+        sndTap();
+        refresh();
+      });
+    });
+
+    allBtn.addEventListener("click", () => {
+      const allSelected = state.familles.length === theme.familles.length;
+      state.familles = allSelected ? [] : theme.familles.map((f) => f.id);
+      famBtns.forEach((b) => b.setAttribute("aria-pressed", String(!allSelected)));
+      sndTap();
+      refresh();
+    });
+
+    goBtn.addEventListener("click", () => { sndTap(); startRound(); });
+    app.querySelector("[data-back]").addEventListener("click", () => { sndTap(); showHome(); });
+  }
+
   // ---- Démarrer une manche -------------------------------------------------
   function startRound() {
     state.mode = "normal";
+    saveSetting("dernierTheme", state.theme.id);
     state.questions = buildRound(state.theme);
     state.index = 0;
     state.correct = 0;
@@ -516,6 +629,21 @@
     showQuestion();
   }
 
+  // Entraînement ciblé pour un thème « genere » : on rejoue les familles
+  // d'exercices les moins réussies.
+  function startFamilleRound(themeId, familles) {
+    state.theme = THEMES.find((t) => t.id === themeId);
+    state.mode = "faibles";
+    state.familles = familles.slice();
+    state.questions = buildRound(state.theme);
+    state.index = 0;
+    state.correct = 0;
+    state.streak = 0;
+    state.bestStreak = 0;
+    state.locked = false;
+    showQuestion();
+  }
+
   // ---- Une question --------------------------------------------------------
   function showQuestion() {
     const q = state.questions[state.index];
@@ -536,8 +664,11 @@
       </div>
       <div class="question-card">
         <div class="mascot question-card__mascot" id="mascot" aria-hidden="true">${FOX}</div>
-        <p class="question" aria-label="Combien font ${stripTags(q.display)} ?">${q.display} <span class="eq">=</span> ?</p>
-        <div class="choices">${choicesHtml}</div>
+        ${q.visuel ? `<div class="visuel">${q.visuel}</div>` : ""}
+        ${q.prompt
+          ? `<p class="question question--texte" aria-label="${q.aria || stripTags(q.prompt)}">${q.prompt}</p>`
+          : `<p class="question" aria-label="Combien font ${stripTags(q.display)} ?">${q.display} <span class="eq">=</span> ?</p>`}
+        <div class="choices${q.choixStyle === "mots" ? " choices--mots" : ""}">${choicesHtml}</div>
         <p class="feedback" id="feedback" role="status" aria-live="polite"></p>
       </div>
     `);
@@ -618,6 +749,7 @@
       stars: stars,
       best: state.bestStreak,
       tables: state.tables.slice(),
+      familles: state.familles.slice(),
       mode: state.mode,
     });
 
@@ -647,7 +779,7 @@
         <p class="result__msg">${msg}</p>
         <div class="stack">
           <button class="btn btn--block" id="againBtn" type="button">Rejouer&nbsp;! 🔁</button>
-          <button class="btn btn--grape btn--block" id="menuBtn" type="button">Autres tables ✏️</button>
+          <button class="btn btn--grape btn--block" id="menuBtn" type="button">${state.theme.type === "multiplication" ? "Autres tables ✏️" : "Autres exercices ✏️"}</button>
           <button class="btn btn--ghost" id="progressBtn" type="button">📈 Mes progrès</button>
           <button class="btn btn--ghost" id="backHome" type="button">← Les jeux</button>
         </div>
@@ -658,7 +790,8 @@
 
     $("#againBtn").addEventListener("click", () => { sndTap(); startRound(); });
     $("#menuBtn").addEventListener("click", () => { sndTap(); openTheme(state.theme.id); });
-    $("#progressBtn").addEventListener("click", () => { sndTap(); showProgress(); });
+    const themeId = state.theme.id;
+    $("#progressBtn").addEventListener("click", () => { sndTap(); showProgress(themeId); });
     $("#backHome").addEventListener("click", () => { sndTap(); showHome(); });
   }
 
