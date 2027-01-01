@@ -12,7 +12,9 @@ sur la carte, et il faut choisir le bon nom parmi quatre.
 - Après chaque réponse, une petite fiche donne la capitale et une astuce pour
   retenir le drapeau.
 - Un drapeau raté revient sept questions plus tard, pour avoir une deuxième chance.
-- La partie en cours et le record sont gardés : on peut fermer et continuer après.
+- La partie en cours et le record sont gardés : on peut fermer et continuer après,
+  même sur un autre appareil avec le même compte Claude. Un compte garde une seule
+  partie, la plus avancée.
 - « Voir les drapeaux » permet de feuilleter les 200 fiches sans jouer.
 
 ## L'ouvrir sur un ordinateur

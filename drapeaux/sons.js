@@ -8,7 +8,8 @@ const Sons = {
     if (!this.actif) return null;
     try {
       this.ctx ||= new (window.AudioContext || window.webkitAudioContext)();
-      if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+      // en pause au départ, et sur iPhone après un appel ou un passage dans une autre app
+      if (this.ctx.state !== "running") this.ctx.resume().catch(() => {});
       return this.ctx;
     } catch {
       return null;
@@ -19,19 +20,23 @@ const Sons = {
   jouer(notes, { forme = "triangle", volume = 0.16 } = {}) {
     const ctx = this.pret();
     if (!ctx) return;
-    const t0 = ctx.currentTime + 0.01;
-    for (const [f, debut, duree, vers] of notes) {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.type = forme;
-      o.frequency.setValueAtTime(f, t0 + debut);
-      if (vers) o.frequency.exponentialRampToValueAtTime(vers, t0 + debut + duree);
-      g.gain.setValueAtTime(0.0001, t0 + debut);
-      g.gain.exponentialRampToValueAtTime(volume, t0 + debut + 0.015);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + debut + duree);
-      o.connect(g).connect(ctx.destination);
-      o.start(t0 + debut);
-      o.stop(t0 + debut + duree + 0.02);
+    try {
+      const t0 = ctx.currentTime + 0.01;
+      for (const [f, debut, duree, vers] of notes) {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = forme;
+        o.frequency.setValueAtTime(f, t0 + debut);
+        if (vers) o.frequency.exponentialRampToValueAtTime(vers, t0 + debut + duree);
+        g.gain.setValueAtTime(0.0001, t0 + debut);
+        g.gain.exponentialRampToValueAtTime(volume, t0 + debut + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + debut + duree);
+        o.connect(g).connect(ctx.destination);
+        o.start(t0 + debut);
+        o.stop(t0 + debut + duree + 0.02);
+      }
+    } catch {
+      /* un bruitage raté ne doit jamais arrêter le jeu */
     }
   },
 

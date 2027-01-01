@@ -17,10 +17,14 @@
   const reponses = $("reponses");
   const bilan = $("bilan");
 
-  let memoire = Sauvegarde.reunir(Sauvegarde.lire(), {});
-  Sons.actif = memoire.son;
+  const PATIENCE = 6000; // au-delà, on joue sans attendre la copie en ligne
 
-  let partie = null; // { file, trouves, rates, coeurs, recordAvant, quand }
+  let memoire = Sauvegarde.reunir(Sauvegarde.lire(), {});
+  let carte; // promesse : la carte du monde est chargée
+  let connue; // promesse : la partie gardée en ligne est connue, ou on a assez attendu
+  let suit = true; // personne n'a joué ici depuis l'ouverture, ou depuis que la page a été quittée des yeux
+
+  let partie = null; // { file, trouves, rates, coeurs, recordAvant, aveugle, quand }
   let ecran = "accueil";
   let phase = "repos"; // repos, voyage, question, jugement, bilan
   let tour = 0; // change à chaque déplacement, pour oublier ce qui était en attente
@@ -48,14 +52,39 @@
 
   /* ---------- Mémoire ---------- */
 
+  const avancee = () => memoire.partie?.trouves.length || 0; // drapeaux trouvés dans la partie gardée
+
   function garder() {
-    if (partie) partie.quand = Date.now();
     memoire.partie = partie;
+    partie.quand = Sauvegarde.heure(memoire);
     Sauvegarde.ecrire(memoire);
   }
 
-  const partieValable = (p) =>
-    p && Array.isArray(p.file) && p.file.length && p.coeurs > 0 && Array.isArray(p.trouves) && p.file.every((c) => PAYS[c]);
+  /* La partie gardée est finie, ou effacée. */
+  function oublier() {
+    if (!memoire.partie) return;
+    memoire.fin = { quand: Sauvegarde.heure(memoire), trouves: avancee() };
+    memoire.partie = null;
+  }
+
+  /* Des nouvelles de la copie en ligne : à l'ouverture, ou après avoir joué sur un autre appareil.
+     Tant qu'on joue ici, la partie affichée ne bouge pas. */
+  function recevoir(enLigne, premiere) {
+    const enJeu = partie !== null && memoire.partie === partie;
+    if (enJeu && !suit && !premiere) return;
+    memoire = Sauvegarde.reunir(memoire, enLigne);
+    Sons.actif = memoire.son !== false;
+    if (ecran === "accueil") accueil();
+    else if (enJeu) {
+      if (memoire.partie?.quand === partie.quand) memoire.partie = partie;
+      else if (memoire.partie) continuer(); // elle a avancé ailleurs
+      else accueil(); // elle s'est terminée ailleurs
+    }
+    if (premiere) {
+      delete memoire.partie?.aveugle;
+      Sauvegarde.ecrire(memoire);
+    }
+  }
 
   /* ---------- Filou ---------- */
 
@@ -107,7 +136,7 @@
     const retour = ecran !== "accueil";
     partie = null;
     montrer("accueil");
-    const n = partieValable(memoire.partie) ? memoire.partie.trouves.length : 0;
+    const n = avancee();
     const [mot, ou] = $("jouer").children;
     mot.textContent = n ? "Continuer" : "Jouer";
     ou.textContent = `${n} sur ${TOTAL}`;
@@ -302,6 +331,7 @@
     cible.classList.remove("visible");
     reponses.classList.remove("pretes", "jugees");
     mat.classList.add("baisse");
+    $("attente").hidden = true;
 
     const vue = planete.vueDe(code, pays.continent);
     const angle = angleEntre(surSphere(planete.camera.lon, planete.camera.lat), surSphere(vue.lon, vue.lat));
@@ -324,13 +354,14 @@
         entourer(code);
       });
 
+    const lent = setTimeout(() => ($("attente").hidden = moi !== tour), 2500); // le réseau traîne : on le dit
     const [img] = await Promise.all([imageDe(code), attendre(duree * 0.45)]);
+    clearTimeout(lent);
     if (moi !== tour) return false;
-    if (img) {
-      drapeau.img = img;
-      installerDrapeau(img);
-      drapeau.flotter();
-    }
+    $("attente").hidden = true;
+    drapeau.img = img;
+    installerDrapeau(img);
+    drapeau.flotter();
     mat.classList.remove("baisse");
     $("region").textContent = pays.region;
     planisphere(code);
@@ -347,6 +378,7 @@
       rates: [],
       coeurs: VIES,
       recordAvant: memoire.record,
+      aveugle: !Sauvegarde.doc, // la copie en ligne n'a pas encore répondu
     };
     garder();
     commencer();
@@ -422,6 +454,7 @@
   async function repondre(bouton) {
     if (phase !== "question" || !bouton) return;
     phase = "jugement";
+    suit = false;
     const moi = tour;
     const code = partie.file.shift();
     const choisi = bouton.dataset.code;
@@ -438,8 +471,7 @@
     }
     const fini = partie.coeurs === 0 || !partie.file.length;
     if (fini) {
-      memoire.videe = Date.now();
-      memoire.partie = null;
+      oublier();
       Sauvegarde.ecrire(memoire);
     } else garder();
 
@@ -857,25 +889,36 @@
 
   /* ---------- Les gestes ---------- */
 
+  /* On peut jouer quand la carte est là et que la partie gardée est retrouvée. */
+  async function jouable() {
+    await carte;
+    if (!avancee()) await connue;
+  }
+
+  /* Le doigt est parfois plus rapide que le réseau : on attend avant de quitter l'accueil. */
+  async function ouvrir(bouton, action) {
+    Sons.toucher();
+    bouton.classList.add("attend");
+    await jouable();
+    bouton.classList.remove("attend");
+    if (ecran === "accueil") action();
+  }
+
   function brancher() {
-    $("jouer").onclick = () => {
-      Sons.toucher();
-      if (partieValable(memoire.partie)) continuer();
-      else nouvellePartie();
-    };
+    $("jouer").onclick = () => ouvrir($("jouer"), () => (avancee() ? continuer() : nouvellePartie()));
     $("nouvelle").onclick = () => {
-      $("confirmer-texte").textContent = `Ta partie en cours, avec ${drapeaux(memoire.partie.trouves.length)}, sera effacée.`;
+      $("confirmer-texte").textContent = `Ta partie en cours, avec ${drapeaux(avancee())}, sera effacée.`;
       $("confirmer").showModal();
     };
     $("garder").onclick = () => $("confirmer").close();
     $("effacer").onclick = () => {
       $("confirmer").close();
-      nouvellePartie();
+      ouvrir($("nouvelle"), () => {
+        oublier();
+        nouvellePartie();
+      });
     };
-    $("voir-album").onclick = () => {
-      Sons.toucher();
-      album();
-    };
+    $("voir-album").onclick = () => ouvrir($("voir-album"), album);
     $("quitter-album").onclick = accueil;
 
     $("pause").onclick = () => {
@@ -931,6 +974,11 @@
       e.preventDefault();
     });
 
+    document.addEventListener("visibilitychange", () => {
+      suit = true;
+      if (!document.hidden && Sauvegarde.enLigne) recevoir(Sauvegarde.enLigne);
+    });
+
     let attente;
     const revoir = () => {
       clearTimeout(attente);
@@ -957,7 +1005,29 @@
 
   /* ---------- Démarrage ---------- */
 
+  /* La carte, sans laquelle on ne peut pas jouer : si le réseau manque, on réessaie. */
+  async function chargerCarte() {
+    for (let pause = 500; ; pause = Math.min(2 * pause, 8000)) {
+      try {
+        const reponse = await fetch("data/monde.json");
+        if (reponse.ok) return lireMonde(await reponse.json());
+      } catch {
+        /* réseau coupé */
+      }
+      await new Promise((ok) => setTimeout(ok, pause));
+    }
+  }
+
+  async function installerPlanete() {
+    const monde = await chargerCarte();
+    planete = new Planete($("planete"), monde);
+    globe = new Planete($("globe"), monde);
+    globe.globe = true;
+    disposerAccueil();
+  }
+
   async function demarrer(avant) {
+    Sons.actif = memoire.son !== false;
     filou($("marcheur"));
     $("marcheur").classList.add("court", "lent");
     filou(guide);
@@ -965,23 +1035,12 @@
     brancher();
     accueil();
 
-    const topo = await (await fetch("data/monde.json")).json();
-    const monde = lireMonde(topo);
-    planete = new Planete($("planete"), monde);
-    globe = new Planete($("globe"), monde);
-    globe.globe = true;
-    disposerAccueil();
+    carte = installerPlanete();
+    connue = Promise.race([Sauvegarde.suivre(recevoir), new Promise((ok) => setTimeout(ok, PATIENCE))]);
+    await jouable();
+    if (avant?.ecran === "scene" && ecran === "accueil" && memoire.partie) continuer();
+    await connue;
     document.documentElement.dataset.pret = "oui";
-    if (avant?.ecran === "scene" && partieValable(memoire.partie)) continuer();
-
-    // La copie en ligne arrive après : on la réunit à celle du navigateur
-    const enLigne = await Sauvegarde.brancher();
-    if (enLigne) {
-      memoire = Sauvegarde.reunir(memoire, enLigne);
-      if (partie) memoire.partie = partie.file.length && partie.coeurs ? partie : null;
-      if (ecran === "accueil") accueil();
-    }
-    if (memoire.partie || memoire.vus.length) Sauvegarde.ecrire(memoire);
   }
 
   const chaud = window.claude?.hot;

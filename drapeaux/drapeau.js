@@ -3,20 +3,21 @@
 
 const imagesEnMemoire = new Map();
 
-/* Charge (et garde) l'image d'un drapeau. */
+/* Charge (et garde) l'image d'un drapeau. Si le réseau manque, on réessaie jusqu'à l'avoir :
+   mieux vaut attendre que montrer un mauvais drapeau. */
 function imageDe(code) {
   if (!imagesEnMemoire.has(code)) {
-    const img = new Image();
-    img.decoding = "async";
-    img.src = `svg/${code}.svg`;
     imagesEnMemoire.set(
       code,
       new Promise((ok) => {
-        img.onload = () => ok(img);
-        img.onerror = () => {
-          imagesEnMemoire.delete(code);
-          ok(null);
+        const essayer = (pause) => {
+          const img = new Image();
+          img.decoding = "async";
+          img.onload = () => ok(img);
+          img.onerror = () => setTimeout(essayer, pause, Math.min(2 * pause, 8000));
+          img.src = `svg/${code}.svg`;
         };
+        essayer(500);
       }),
     );
   }

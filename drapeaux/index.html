@@ -69,8 +69,8 @@
     <p class="regle" id="regle">Trouve le pays de chaque drapeau. Tu as cinq cœurs&nbsp;!</p>
     <p class="regle record" id="record" hidden><svg aria-hidden="true"><use href="#i-etoile"/></svg><span></span></p>
     <button class="bouton principal" id="jouer"><span>Jouer</span><small hidden></small></button>
-    <button class="bouton" id="nouvelle" hidden>Nouvelle partie</button>
-    <button class="bouton" id="voir-album">Voir les drapeaux</button>
+    <button class="bouton" id="nouvelle" hidden><span>Nouvelle partie</span></button>
+    <button class="bouton" id="voir-album"><span>Voir les drapeaux</span></button>
   </div>
   <div class="partage"><claude-share hidden><button class="rond" aria-label="Partager le jeu"><svg aria-hidden="true"><use href="#i-partage"/></svg></button></claude-share></div>
 </section>
@@ -92,6 +92,7 @@
   <div class="mat" id="mat">
     <div class="hampe" id="hampe" aria-hidden="true"></div>
     <canvas class="drapeau" id="drapeau" role="img" aria-label="Le drapeau à reconnaître"></canvas>
+    <p class="attente" id="attente" role="status" hidden>Le drapeau arrive…</p>
   </div>
   <canvas class="planete" id="planete" role="img" aria-label="Carte du monde, le pays à trouver est en rouge"></canvas>
   <div class="carte" id="carte"></div>
