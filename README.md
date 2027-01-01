@@ -64,6 +64,11 @@ dans la liste `THEMES`. Deux possibilités :
 
 Un exemple complet (commenté) est déjà prêt dans `themes.js`.
 
+## L'autre jeu : les drapeaux du monde
+
+Le dossier [`drapeaux/`](drapeaux/) contient un deuxième jeu, pour apprendre
+200 drapeaux avec leur place sur la carte. Il a son propre mode d'emploi.
+
 ## Les fichiers
 
 | Fichier        | Rôle                                            |

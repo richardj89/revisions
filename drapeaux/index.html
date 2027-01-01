@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Drapeaux du monde</title>
+<meta name="claude:search" content="Jeu pour enfants pour apprendre les 200 drapeaux du monde. Un drapeau et sa place sur la carte, quatre noms de pays, cinq cœurs. Après chaque réponse : la capitale et une astuce pour retenir le drapeau.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="5.5" y="4.5" width="4.6" height="15" rx="1.8"/><rect x="13.9" y="4.5" width="4.6" height="15" rx="1.8"/></symbol>
+  <symbol id="i-croix" viewBox="0 0 24 24"><path d="M6.2 6.2l11.6 11.6M17.8 6.2L6.2 17.8" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-coche" viewBox="0 0 24 24"><path d="M5 12.8l4.6 4.7L19.2 7" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-gauche" viewBox="0 0 24 24"><path d="M14.8 5.5L8.2 12l6.6 6.5" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-droite" viewBox="0 0 24 24"><path d="M9.2 5.5l6.6 6.5-6.6 6.5" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-partage" viewBox="0 0 24 24"><path d="M12 14.5V3.6M7.6 7.6L12 3.2l4.4 4.4M5 11.8v6.4A2.3 2.3 0 0 0 7.3 20.5h9.4a2.3 2.3 0 0 0 2.3-2.3v-6.4" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-son" viewBox="0 0 24 24"><path d="M3.5 9.2h3.6L12 5v14l-4.9-4.2H3.5z"/><path d="M15.3 9a4.2 4.2 0 0 1 0 6m2.7-8.6a8 8 0 0 1 0 11.2" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></symbol>
+  <symbol id="i-muet" viewBox="0 0 24 24"><path d="M3.5 9.2h3.6L12 5v14l-4.9-4.2H3.5z"/><path d="M15.8 9.4l5 5.2m0-5.2l-5 5.2" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></symbol>
+  <symbol id="i-coeur" viewBox="0 0 24 24"><path d="M12 21.2C5.3 15.7 1.8 12 1.8 7.9c0-3 2.3-5.2 5.1-5.2 2.1 0 4 1.1 5.1 3.1 1.1-2 3-3.1 5.1-3.1 2.8 0 5.1 2.2 5.1 5.2 0 4.1-3.5 7.8-10.2 13.3z"/></symbol>
+  <symbol id="i-etoile" viewBox="0 0 24 24"><path d="M12 2.2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.4l-6.1 3.4 1.4-6.8L2.2 9.3l6.9-.8z"/></symbol>
+  <symbol id="nuage" viewBox="0 0 120 52"><path d="M20 50a17 17 0 0 1 1-34 26 26 0 0 1 47-6 19 19 0 0 1 31 14 13.5 13.5 0 0 1 4 26z"/></symbol>
+</svg>
+
+<template id="modele-filou">
+  <svg class="filou" viewBox="0 0 200 224" aria-hidden="true">
+    <g class="queue"><path fill="#F07F1F" d="M126 196c34 8 62-10 62-46 0-20-12-34-28-38-5-1-8 4-5 8 12 18 2 44-29 52z"/><path fill="#FFF1DC" d="M160 112c-5-1-8 4-5 8 7 10 7 23 0 34 12 2 25-1 33-6 0-19-12-32-28-36z"/></g>
+    <g class="jambe-g"><path fill="#4A2A1C" d="M76 184h20v26c0 2-1 4-4 4H72c-5 0-6-8 4-9z"/></g>
+    <g class="jambe-d"><path fill="#4A2A1C" d="M104 184h20v21c10 1 9 9 4 9h-20c-3 0-4-2-4-4z"/></g>
+    <g class="bras-g"><path fill="none" stroke="#DE6F14" stroke-width="15" stroke-linecap="round" d="M72 146c-10 6-15 14-16 24"/><circle cx="56" cy="172" r="8.5" fill="#4A2A1C"/></g>
+    <path fill="#F58A28" d="M100 122c26 0 38 24 38 48 0 18-12 26-38 26s-38-8-38-26c0-24 12-48 38-48z"/>
+    <path fill="#FFF1DC" d="M100 136c15 0 22 16 22 32s-8 22-22 22-22-6-22-22 7-32 22-32z"/>
+    <g class="bras-d"><path fill="none" stroke="#DE6F14" stroke-width="15" stroke-linecap="round" d="M128 146c10 6 15 14 16 24"/><circle cx="144" cy="172" r="8.5" fill="#4A2A1C"/></g>
+    <path fill="#0E8F8A" d="M74 138c-16 2-28 10-40 8 4 7 4 12 0 20 16 2 32-4 44-14z"/><path fill="#16B3AC" d="M64 126c20 12 52 12 72 0 6 4 7 14 2 19-22 13-54 13-76 0-5-5-4-15 2-19z"/>
+    <g class="tete">
+      <g class="oreille-g"><path fill="#F58A28" d="M46 70C36 46 36 22 44 8c2-4 6-4 9-1 14 11 26 24 34 40z"/><path fill="#4A2A1C" d="M44 8c2-4 6-4 9-1 7 5 13 11 19 17-9 3-20 5-31 5 0-8 1-15 3-21z"/></g>
+      <g class="oreille-d"><path fill="#F58A28" d="M154 70c10-24 10-48 2-62-2-4-6-4-9-1-14 11-26 24-34 40z"/><path fill="#4A2A1C" d="M156 8c-2-4-6-4-9-1-7 5-13 11-19 17 9 3 20 5 31 5 0-8-1-15-3-21z"/></g>
+      <path fill="#F58A28" d="M100 32c38 0 64 22 68 50 2 12 4 20 10 27 2 3 0 6-3 6-7 1-14 0-20-3-12 16-30 25-55 25s-43-9-55-25c-6 3-13 4-20 3-3 0-5-3-3-6 6-7 8-15 10-27 4-28 30-50 68-50z"/>
+      <path fill="#FFF1DC" d="M100 100c-6-15-22-22-38-16-12 4-20 15-34 24-2 1-4 2-5 3 0 2 1 4 4 4 7 1 12 0 18-3 12 16 30 25 55 25s43-9 55-25c6 3 11 4 18 3 3 0 4-2 4-4-1-1-3-2-5-3-14-9-22-20-34-24-16-6-32 1-38 16z"/>
+      <g class="calme"><g class="yeux"><ellipse cx="70" cy="90" rx="7.5" ry="10" fill="#2B1A12"/><ellipse cx="130" cy="90" rx="7.5" ry="10" fill="#2B1A12"/><circle cx="73" cy="86" r="3" fill="#fff"/><circle cx="133" cy="86" r="3" fill="#fff"/></g><path d="M100 113v5m0 0c-3 7-12 8-17 2m17-2c3 7 12 8 17 2" fill="none" stroke="#2B1A12" stroke-width="4" stroke-linecap="round"/></g>
+      <g class="joie"><path d="M60 92c3-9 17-9 20 0m40 0c3-9 17-9 20 0" fill="none" stroke="#2B1A12" stroke-width="5.5" stroke-linecap="round"/><path fill="#7A1F1A" d="M82 114c10 4 26 4 36 0 2 14-7 21-18 21s-20-7-18-21z"/><path fill="#FF7D7D" d="M90 129c5-5 15-5 20 0-3 4-6 6-10 6s-7-2-10-6z"/></g>
+      <g class="oups"><ellipse cx="70" cy="93" rx="7" ry="8.5" fill="#2B1A12"/><ellipse cx="130" cy="93" rx="7" ry="8.5" fill="#2B1A12"/><circle cx="72" cy="90" r="2.6" fill="#fff"/><circle cx="132" cy="90" r="2.6" fill="#fff"/><path d="M58 80l18-6m66 6l-18-6" stroke="#2B1A12" stroke-width="4.5" stroke-linecap="round"/><path d="M88 125c6-7 18-7 24 0" fill="none" stroke="#2B1A12" stroke-width="4" stroke-linecap="round"/><path fill="#6CC7F2" d="M158 70c6 8 9 13 9 17a8 8 0 0 1-16 0c0-4 2-9 7-17z"/></g>
+      <path fill="#2B1A12" d="M100 115c-6 0-12-6-12-10s5-6 12-6 12 2 12 6-6 10-12 10z"/>
+      <path fill="#6E4A33" d="M38 66c4-14 12-24 24-30l76 0c12 6 20 16 24 30-8-8-16-12-26-14H64c-10 2-18 6-26 14z"/><circle cx="76" cy="50" r="18" fill="#FFC629"/><circle cx="124" cy="50" r="18" fill="#FFC629"/><circle cx="76" cy="50" r="12.5" fill="#A9E1FA"/><circle cx="124" cy="50" r="12.5" fill="#A9E1FA"/><path d="M69 52c0-5 3-8 7-9m41 9c0-5 3-8 7-9" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><rect x="93" y="45" width="14" height="8" rx="4" fill="#FFC629"/>
+    </g>
+  </svg>
+</template>
+
+<div class="ciel" aria-hidden="true">
+  <svg class="nuage nuage-1"><use href="#nuage"/></svg>
+  <svg class="nuage nuage-2"><use href="#nuage"/></svg>
+  <svg class="nuage nuage-3"><use href="#nuage"/></svg>
+</div>
+
+<!-- Accueil -->
+<section class="ecran accueil" id="accueil" aria-labelledby="titre">
+  <div class="affiche">
+    <h1 id="titre"><span data-mot="Drapeaux">Drapeaux</span> <span data-mot="du monde">du monde</span></h1>
+  </div>
+  <div class="monde" aria-hidden="true">
+    <div class="roue">
+      <div class="fanions" id="fanions"></div>
+      <canvas id="globe"></canvas>
+    </div>
+    <div class="marcheur" id="marcheur"></div>
+  </div>
+  <div class="choix">
+    <p class="regle" id="regle">Trouve le pays de chaque drapeau. Tu as cinq cœurs&nbsp;!</p>
+    <p class="regle record" id="record" hidden><svg aria-hidden="true"><use href="#i-etoile"/></svg><span></span></p>
+    <button class="bouton principal" id="jouer"><span>Jouer</span><small hidden></small></button>
+    <button class="bouton" id="nouvelle" hidden>Nouvelle partie</button>
+    <button class="bouton" id="voir-album">Voir les drapeaux</button>
+  </div>
+  <div class="partage"><claude-share hidden><button class="rond" aria-label="Partager le jeu"><svg aria-hidden="true"><use href="#i-partage"/></svg></button></claude-share></div>
+</section>
+
+<!-- Le jeu : drapeau, carte, quatre réponses. Sert aussi à feuilleter les fiches. -->
+<section class="ecran scene" id="scene" hidden>
+  <h2 class="cache" id="consigne-vocale">De quel pays est ce drapeau&nbsp;?</h2>
+  <header class="barre">
+    <button class="rond" id="pause" aria-label="Pause"><svg aria-hidden="true"><use href="#i-pause"/></svg></button>
+    <div class="route" id="route" role="progressbar" aria-label="Drapeaux trouvés" aria-valuemin="0" aria-valuemax="200" aria-valuenow="0">
+      <span class="compte"><b id="compte">0</b> sur 200</span>
+      <span class="piste"><i id="piste"></i></span>
+      <svg class="but" id="but" aria-hidden="true"><use href="#i-etoile"/></svg>
+    </div>
+    <p class="titre-fiche" id="titre-fiche"></p>
+    <div class="coeurs" id="coeurs" role="img" aria-label="Cinq cœurs"></div>
+  </header>
+  <div class="halo" id="halo" aria-hidden="true"></div>
+  <div class="mat" id="mat">
+    <div class="hampe" id="hampe" aria-hidden="true"></div>
+    <canvas class="drapeau" id="drapeau" role="img" aria-label="Le drapeau à reconnaître"></canvas>
+  </div>
+  <canvas class="planete" id="planete" role="img" aria-label="Carte du monde, le pays à trouver est en rouge"></canvas>
+  <div class="carte" id="carte"></div>
+  <div class="guide" id="guide" aria-hidden="true"></div>
+  <div class="cible" id="cible" aria-hidden="true"></div>
+  <div class="fanion" id="fanion" aria-hidden="true"><img alt=""><span></span></div>
+  <div class="repere" id="repere"><canvas id="mini" aria-hidden="true"></canvas><b id="region"></b></div>
+  <div class="bas" id="bas">
+    <p class="consigne" aria-hidden="true">De quel pays est ce drapeau&nbsp;?</p>
+    <div class="reponses" id="reponses" role="group" aria-labelledby="consigne-vocale"></div>
+  </div>
+  <div class="bilan" id="bilan" hidden>
+    <div class="bilan-texte" aria-live="polite">
+      <h3 id="bilan-nom"></h3>
+      <p class="capitale" id="bilan-capitale"></p>
+      <p class="astuce" id="bilan-astuce"></p>
+      <p class="confusion" id="bilan-confusion" hidden><img alt=""><span></span></p>
+    </div>
+    <div class="bilan-actions">
+      <button class="bouton fleche" id="precedent" aria-label="Drapeau précédent"><svg aria-hidden="true"><use href="#i-gauche"/></svg></button>
+      <button class="bouton principal" id="suivant">Suivant</button>
+    </div>
+  </div>
+</section>
+
+<!-- Tous les drapeaux -->
+<section class="ecran album" id="album" hidden aria-labelledby="titre-album">
+  <header class="barre">
+    <button class="rond" id="quitter-album" aria-label="Retour"><svg aria-hidden="true"><use href="#i-gauche"/></svg></button>
+    <h2 id="titre-album">Les 200 drapeaux</h2>
+  </header>
+  <div class="pages" id="pages"></div>
+</section>
+
+<!-- Fin de partie et étapes -->
+<section class="ecran fin" id="fin" hidden aria-labelledby="fin-titre">
+  <div class="guirlande" id="guirlande" aria-hidden="true"></div>
+  <div class="fin-corps">
+    <div class="fin-filou" id="fin-filou" aria-hidden="true"></div>
+    <h2 id="fin-titre"></h2>
+    <p class="score" id="fin-score"></p>
+    <p class="fin-mot" id="fin-mot"></p>
+    <div class="mur" id="mur" aria-hidden="true" hidden></div>
+    <div class="a-revoir" id="a-revoir" hidden>
+      <h3>À revoir</h3>
+      <ul id="liste-revoir"></ul>
+    </div>
+  </div>
+  <div class="choix">
+    <button class="bouton principal" id="rejouer">Rejouer</button>
+    <button class="bouton" id="fin-accueil">Accueil</button>
+  </div>
+</section>
+
+<dialog class="feuille" id="menu" aria-labelledby="menu-titre">
+  <h2 id="menu-titre">Pause</h2>
+  <p>Ta partie est gardée. Tu peux la continuer quand tu veux.</p>
+  <button class="bouton principal" id="reprendre">Continuer</button>
+  <button class="bouton" id="bouton-son" aria-pressed="true"><svg aria-hidden="true"><use href="#i-son"/></svg><span>Son activé</span></button>
+  <button class="bouton" id="menu-accueil">Accueil</button>
+</dialog>
+
+<dialog class="feuille" id="confirmer" aria-labelledby="confirmer-titre">
+  <h2 id="confirmer-titre">Recommencer à zéro&nbsp;?</h2>
+  <p id="confirmer-texte"></p>
+  <button class="bouton principal" id="garder">Garder ma partie</button>
+  <button class="bouton" id="effacer">Recommencer</button>
+</dialog>
+
+<canvas class="confettis" id="confettis" aria-hidden="true"></canvas>
+
+<script src="pays.js"></script>
+<script src="planete.js"></script>
+<script src="drapeau.js"></script>
+<script src="sons.js"></script>
+<script src="sauvegarde.js"></script>
+<script src="jeu.js"></script>
+</body>
+</html>
